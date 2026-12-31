@@ -1,1261 +1,820 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>方塊荒野：放置生存</title>
-  <!-- iOS PWA 主畫面支援 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="方塊荒野" />
-  <meta name="theme-color" content="#121212" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231e1e1e'/><rect x='15' y='15' width='70' height='22' fill='%234caf50'/><rect x='15' y='37' width='70' height='48' fill='%23795548'/><rect x='25' y='45' width='12' height='12' fill='%235d4037'/><rect x='55' y='55' width='15' height='15' fill='%235d4037'/></svg>" />
-
+  <meta name="apple-mobile-web-app-title" content="BlockCraft Idle" />
+  <title>BlockCraft Idle — WinUI 3 Gallery Edition</title>
   <style>
     :root {
-      --bg-dark: #121212;
-      --bg-panel: #1e1e1e;
-      --bg-card: #252526;
-      --bg-card-hover: #2d2d30;
-      --border: #333336;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --green: #4ade80;
-      --green-dark: #166534;
-      --blue: #38bdf8;
-      --amber: #fbbf24;
-      --purple: #c084fc;
-      --red: #f87171;
-      --stone: #94a3b8;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --radius-card: 8px;
+      --radius-ctrl: 4px;
+      --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
+    html[data-theme="dark"] {
+      --bg-canvas: #202020;
+      --bg-layer: #272727;
+      --bg-card: #2d2d2d;
+      --bg-card-alt: #343434;
+      --bg-subtle: rgba(255, 255, 255, 0.055);
+      --bg-subtle-hover: rgba(255, 255, 255, 0.09);
+      --border-card: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #ffffff;
+      --text-secondary: #cfcfcf;
+      --text-tertiary: #9d9d9d;
+      --accent: #60cdff;
+      --accent-text: #0b1922;
+      --accent-soft: rgba(96, 205, 255, 0.14);
+      --bar-track: rgba(255, 255, 255, 0.12);
+      --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28);
     }
+
+    html[data-theme="light"] {
+      --bg-canvas: #f3f3f3;
+      --bg-layer: #f9f9f9;
+      --bg-card: #ffffff;
+      --bg-card-alt: #fcfcfc;
+      --bg-subtle: rgba(0, 0, 0, 0.04);
+      --bg-subtle-hover: rgba(0, 0, 0, 0.075);
+      --border-card: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.16);
+      --text-primary: #1a1a1a;
+      --text-secondary: #4a4a4a;
+      --text-tertiary: #6e6e6e;
+      --accent: #0067c0;
+      --accent-text: #ffffff;
+      --accent-soft: rgba(0, 103, 192, 0.1);
+      --bar-track: rgba(0, 0, 0, 0.1);
+      --shadow-card: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 0;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      height: 100dvh;
-      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* 頂部固定狀態列 */
-    .top-bar {
-      background-color: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      padding: calc(10px + var(--safe-top)) 14px 12px;
+    /* WinUI 3 TitleBar */
+    .titlebar {
+      position: sticky;
+      top: 0;
       z-index: 20;
-      flex-shrink: 0;
-    }
-
-    .top-header {
+      height: 52px;
+      padding: 0 16px;
+      padding-top: env(safe-area-inset-top);
+      background: var(--bg-layer);
+      border-bottom: 1px solid var(--border-card);
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
+      gap: 12px;
     }
 
-    .game-title {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .tools-badge {
-      display: flex;
-      gap: 6px;
-      font-size: 12px;
-      background: #141414;
-      padding: 4px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    .tools-badge span {
-      color: var(--text-main);
-      font-weight: 600;
-    }
-
-    /* 當前掛機進度條 */
-    .active-task-box {
-      background: #151517;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
+    .title-group {
       display: flex;
       align-items: center;
       gap: 10px;
-    }
-
-    .active-icon {
-      font-size: 22px;
-      width: 34px;
-      height: 34px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-card);
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .active-info {
-      flex: 1;
       min-width: 0;
     }
 
-    .active-text-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
+    .title-text {
+      font-size: 14px;
       font-weight: 600;
-      margin-bottom: 5px;
-    }
-
-    .active-name {
+      letter-spacing: 0.01em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .active-time {
-      color: var(--text-muted);
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 8px;
-      background: #2a2a2e;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #22c55e, #4ade80);
-      border-radius: 4px;
-      transition: width 0.05s linear;
-    }
-
-    .btn-stop {
-      background: #3f1d24;
-      color: #fca5a5;
-      border: 1px solid #7f1d1d;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .btn-stop:active {
-      transform: scale(0.95);
-    }
-
-    /* 主內容捲動區 */
-    .main-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 12px calc(16px + var(--safe-bottom));
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .tab-pane {
-      display: none;
-    }
-
-    .tab-pane.active {
-      display: block;
-    }
-
-    /* 技能標題與經驗條 */
-    .skill-header {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      margin-top: 14px;
-    }
-
-    .skill-header:first-child {
-      margin-top: 0;
-    }
-
-    .skill-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
-    .skill-name {
-      font-size: 15px;
-      font-weight: 700;
+    .title-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
-    }
-
-    .skill-lv {
-      font-size: 12px;
-      color: var(--amber);
-      font-weight: 700;
-      background: rgba(251, 191, 36, 0.12);
-      padding: 2px 8px;
-      border-radius: 99px;
-    }
-
-    .xp-track {
-      width: 100%;
-      height: 6px;
-      background: #2c2c30;
-      border-radius: 3px;
-      overflow: hidden;
-    }
-
-    .xp-fill {
-      height: 100%;
-      background: var(--blue);
-      width: 0%;
-      transition: width 0.2s ease;
-    }
-
-    .skill-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
-    /* 卡片網格 */
-    .card-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .card-list {
-      display: flex;
-      flex-direction: column;
       gap: 8px;
+    }
+
+    /* Mono SVG Icon */
+    .ico {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* WinUI 3 Controls */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-radius: var(--radius-ctrl);
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.06s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-subtle-hover); }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-accent {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn-accent:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+    }
+
+    /* Layout */
+    .shell {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      display: grid;
+      gap: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .section-title { font-size: 15px; font-weight: 600; margin: 0; }
+    .section-sub { font-size: 12px; color: var(--text-tertiary); }
+
+    /* WinUI 3 Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 14px;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
     }
 
     .action-card {
-      background: var(--bg-card);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 10px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      text-align: center;
-      cursor: pointer;
-      position: relative;
-      transition: border-color 0.15s, background 0.15s, transform 0.08s;
-    }
-
-    .action-card:active:not(.locked) {
-      transform: scale(0.97);
-    }
-
-    .action-card.running {
-      border-color: var(--green);
-      background: rgba(74, 222, 128, 0.08);
-    }
-
-    .action-card.locked {
-      opacity: 0.45;
-      cursor: not-allowed;
-      filter: grayscale(0.5);
-    }
-
-    .card-emoji {
-      font-size: 28px;
-      margin-bottom: 6px;
-    }
-
-    .card-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .card-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .card-owned {
-      position: absolute;
-      top: 7px;
-      right: 8px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--blue);
-      background: #141416;
-      padding: 1px 6px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-    }
-
-    /* 合成卡片 */
-    .craft-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
       gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .action-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, var(--accent-soft), var(--bg-card) 68%);
     }
 
-    .craft-icon {
-      font-size: 26px;
-      width: 42px;
-      height: 42px;
-      background: #18181b;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+    .card-top {
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      gap: 12px;
     }
 
-    .craft-body {
-      flex: 1;
-      min-width: 0;
+    .item-slot {
+      width: 44px;
+      height: 44px;
+      flex: none;
+      border-radius: var(--radius-ctrl);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-card);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .item-slot canvas,
+    .item-slot img {
+      width: 36px;
+      height: 36px;
+      image-rendering: pixelated;
+      display: block;
     }
 
-    .craft-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 2px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .meta { flex: 1; min-width: 0; }
+    .name { font-size: 14px; font-weight: 600; }
+    .desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* ProgressBar */
+    .progress {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--bar-track);
+      overflow: hidden;
+    }
+    .progress > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.09s linear;
     }
 
-    .craft-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-    }
-
-    .cost-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 11px;
-    }
-
-    .cost-chip {
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: #161618;
-      border: 1px solid var(--border);
-    }
-
-    .cost-chip.ok {
-      color: var(--green);
-      border-color: rgba(74, 222, 128, 0.35);
-    }
-
-    .cost-chip.no {
-      color: var(--red);
-      border-color: rgba(248, 113, 113, 0.35);
-    }
-
-    .btn-craft {
-      background: #15803d;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .btn-craft:disabled {
-      background: #2f2f34;
-      color: #71717a;
-      cursor: not-allowed;
-    }
-
-    .btn-craft:active:not(:disabled) {
-      transform: scale(0.95);
-    }
-
-    .badge-owned {
-      font-size: 10px;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--blue);
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-
-    /* 背包格子 */
+    /* Inventory Strip */
     .inv-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
       gap: 8px;
-      margin-bottom: 16px;
     }
-
-    .inv-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 6px;
-      text-align: center;
-    }
-
-    .inv-emoji {
-      font-size: 24px;
-      margin-bottom: 4px;
-    }
-
-    .inv-name {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .inv-qty {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    /* 設定與存檔按鈕 */
-    .settings-box {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+    .inv-cell {
+      border: 1px solid var(--border-card);
+      background: var(--bg-card-alt);
+      border-radius: var(--radius-ctrl);
+      padding: 8px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 8px;
     }
+    .inv-cell .item-slot { width: 32px; height: 32px; }
+    .inv-cell .item-slot canvas,
+    .inv-cell .item-slot img { width: 26px; height: 26px; }
+    .inv-label { font-size: 11px; color: var(--text-secondary); line-height: 1.2; }
+    .inv-count { font-size: 13px; font-weight: 600; }
 
-    .settings-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .btn-secondary {
-      background: #2b2b30;
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-danger {
-      background: #3f1d24;
-      color: #fca5a5;
-      border: 1px solid #7f1d1d;
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* 底部導航列 */
-    .bottom-nav {
-      background: var(--bg-panel);
-      border-top: 1px solid var(--border);
+    /* NavigationView (Mobile Bottom + Desktop Top) */
+    .nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 20;
+      background: var(--bg-layer);
+      border-top: 1px solid var(--border-card);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding-bottom: var(--safe-bottom);
-      flex-shrink: 0;
-      z-index: 20;
+      gap: 4px;
     }
-
     .nav-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      padding: 10px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-ctrl);
+      padding: 6px 4px;
+      font-size: 11px;
+      font-family: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      font-size: 11px;
-      font-weight: 600;
       cursor: pointer;
+      position: relative;
     }
-
-    .nav-btn .nav-icon {
-      font-size: 18px;
-    }
-
     .nav-btn.active {
-      color: var(--green);
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+      font-weight: 600;
+    }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      left: 26%; right: 26%; top: 0;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--accent);
     }
 
-    /* 浮動獲得提示 (Toast) */
-    #toast-container {
-      position: fixed;
-      top: calc(118px + var(--safe-top));
-      left: 50%;
-      transform: translateX(-50%);
-      pointer-events: none;
-      z-index: 50;
-      display: flex;
-      flex-direction: column;
+    .pill {
+      display: inline-flex;
       align-items: center;
-      gap: 4px;
-    }
-
-    .toast {
-      background: rgba(20, 20, 22, 0.92);
-      border: 1px solid var(--green);
-      color: var(--green);
+      gap: 5px;
       font-size: 12px;
-      font-weight: 700;
-      padding: 5px 12px;
-      border-radius: 99px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-      animation: floatUp 1.5s ease-out forwards;
-      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
     }
 
-    @keyframes floatUp {
-      0% { opacity: 0; transform: translateY(8px) scale(0.95); }
-      15% { opacity: 1; transform: translateY(0) scale(1); }
-      80% { opacity: 1; transform: translateY(-10px); }
-      100% { opacity: 0; transform: translateY(-20px); }
-    }
-
-    /* 彈窗 Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal-box {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      width: 100%;
-      max-width: 340px;
-    }
-
-    .modal-title {
-      font-size: 17px;
-      font-weight: 800;
-      margin-bottom: 8px;
-      color: var(--amber);
-    }
-
-    .modal-content {
-      font-size: 13px;
-      color: var(--text-main);
-      line-height: 1.6;
-      margin-bottom: 14px;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-
-    .modal-btn {
-      width: 100%;
-      background: var(--green-dark);
-      color: #fff;
-      border: 1px solid var(--green);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-
-  <!-- 頂部固定欄 -->
-  <header class="top-bar">
-    <div class="top-header">
-      <div class="game-title">🟩 方塊荒野：放置生存</div>
-      <div class="tools-badge" id="tools-display">
-        斧:<span id="tool-axe">徒手</span> | 鎬:<span id="tool-pick">無</span> | 鋤:<span id="tool-hoe">無</span>
-      </div>
+  <header class="titlebar">
+    <div class="title-group">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.5 20.5 7.2v9.6L12 21.5 3.5 16.8V7.2L12 2.5Z" />
+        <path d="M3.5 7.2 12 12l8.5-4.8M12 12v9.5" />
+      </svg>
+      <div class="title-text">BlockCraft Idle <span class="section-sub">WinUI 3 Gallery</span></div>
     </div>
-
-    <div class="active-task-box">
-      <div class="active-icon" id="active-icon">💤</div>
-      <div class="active-info">
-        <div class="active-text-row">
-          <span class="active-name" id="active-name">目前閒置中，請選擇採集項目</span>
-          <span class="active-time" id="active-time">--</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="active-progress"></div>
-        </div>
-      </div>
-      <button class="btn-stop" id="btn-stop-action" onclick="stopAction()" style="display:none;">停止</button>
+    <div class="title-actions">
+      <button class="btn btn-icon" id="themeToggle" type="button" aria-label="切換深淺色模式" title="切換深淺色模式">
+        <svg class="ico" id="themeIcon" viewBox="0 0 24 24"></svg>
+      </button>
+      <button class="btn" id="resetBtn" type="button">重設</button>
     </div>
   </header>
 
-  <!-- 浮動提示 -->
-  <div id="toast-container"></div>
-
-  <!-- 主內容區 -->
-  <main class="main-content">
-
-    <!-- 分頁 1：採集 -->
-    <section id="tab-gather" class="tab-pane active">
-      <!-- 伐木 -->
-      <div class="skill-header">
-        <div class="skill-row">
-          <div class="skill-name">🪓 伐木 (Woodcutting)</div>
-          <div class="skill-lv" id="lv-wood">Lv.1</div>
-        </div>
-        <div class="xp-track"><div class="xp-fill" id="xp-bar-wood"></div></div>
-        <div class="skill-meta">
-          <span id="xp-txt-wood">0 / 80 XP</span>
-          <span id="double-wood">雙倍掉落: 1%</span>
-        </div>
+  <main class="shell">
+    <!-- Inventory Bar -->
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">物品欄</h2>
+        <span class="section-sub" id="activeStatus">目前動作：待機</span>
       </div>
-      <div class="card-grid" id="grid-wood"></div>
-
-      <!-- 採礦 -->
-      <div class="skill-header">
-        <div class="skill-row">
-          <div class="skill-name">⛏️ 採礦 (Mining)</div>
-          <div class="skill-lv" id="lv-mine">Lv.1</div>
-        </div>
-        <div class="xp-track"><div class="xp-fill" id="xp-bar-mine"></div></div>
-        <div class="skill-meta">
-          <span id="xp-txt-mine">0 / 80 XP</span>
-          <span id="double-mine">雙倍掉落: 1%</span>
-        </div>
-      </div>
-      <div class="card-grid" id="grid-mine"></div>
-
-      <!-- 耕種 -->
-      <div class="skill-header">
-        <div class="skill-row">
-          <div class="skill-name">🌾 耕種 (Farming)</div>
-          <div class="skill-lv" id="lv-farm">Lv.1</div>
-        </div>
-        <div class="xp-track"><div class="xp-fill" id="xp-bar-farm"></div></div>
-        <div class="skill-meta">
-          <span id="xp-txt-farm">0 / 80 XP</span>
-          <span id="double-farm">雙倍掉落: 1%</span>
-        </div>
-      </div>
-      <div class="card-grid" id="grid-farm"></div>
+      <div class="inv-grid" id="inventoryGrid"></div>
     </section>
 
-    <!-- 分頁 2：合成 -->
-    <section id="tab-craft" class="tab-pane">
-      <div class="skill-header" style="margin-top:0;">
-        <div class="skill-row" style="margin-bottom:0;">
-          <div class="skill-name">🛠️ 基礎合成與工具</div>
-          <span style="font-size:11px; color:var(--text-muted);">自動套用最佳工具</span>
-        </div>
+    <!-- Tab: Gather -->
+    <section id="tab-gather">
+      <div class="section-head">
+        <h2 class="section-title">採集與耕作</h2>
+        <span class="section-sub" id="gatherSkillInfo">Lv.1</span>
       </div>
-      <div class="card-list" id="list-craft"></div>
+      <div class="grid-cards" id="gatherList"></div>
     </section>
 
-    <!-- 分頁 3：熔煉 / 進階 -->
-    <section id="tab-smelt" class="tab-pane">
-      <div class="skill-header" style="margin-top:0;">
-        <div class="skill-row" style="margin-bottom:0;">
-          <div class="skill-name">🔥 熔爐與食物</div>
-          <span class="skill-lv" id="furnace-status">未建造熔爐</span>
-        </div>
+    <!-- Tab: Craft -->
+    <section id="tab-craft" class="hidden">
+      <div class="section-head">
+        <h2 class="section-title">工作台合成</h2>
+        <span class="section-sub">解鎖工具以縮短讀條並開啟新資源</span>
       </div>
-      <div class="card-list" id="list-smelt"></div>
+      <div class="grid-cards" id="craftList"></div>
     </section>
 
-    <!-- 分頁 4：背包與存檔 -->
-    <section id="tab-inv" class="tab-pane">
-      <div class="skill-header" style="margin-top:0;">
-        <div class="skill-row" style="margin-bottom:0;">
-          <div class="skill-name">🎒 資源背包</div>
-          <span style="font-size:11px; color:var(--text-muted);">每秒自動存檔</span>
-        </div>
+    <!-- Tab: Farm -->
+    <section id="tab-farm" class="hidden">
+      <div class="section-head">
+        <h2 class="section-title">農田狀態</h2>
+        <span class="pill mono" id="farmTierLabel">未解鎖木鋤</span>
       </div>
-      <div class="inv-grid" id="grid-inv"></div>
-
-      <div class="settings-box">
-        <div class="settings-title">💾 存檔管理</div>
-        <button class="btn-secondary" onclick="exportSave()">📤 匯出存檔碼（複製 JSON）</button>
-        <button class="btn-secondary" onclick="importSave()">📥 匯入存檔碼</button>
-        <button class="btn-danger" onclick="resetGame()">⚠️ 重置所有進度</button>
+      <div class="card row-between">
+        <div>
+          <div class="name">小麥種植循環</div>
+          <div class="desc">需要木鋤解鎖；每次完成產出小麥與少量種子。</div>
+        </div>
+        <button class="btn btn-accent" id="farmStartBtn" type="button" disabled>開始耕作</button>
       </div>
     </section>
 
+    <!-- Tab: Pack -->
+    <section id="tab-pack" class="hidden">
+      <div class="section-head">
+        <h2 class="section-title">材質包覆蓋設定</h2>
+        <span class="section-sub">本地優先，無外連</span>
+      </div>
+      <div class="card" style="display:grid;gap:10px;">
+        <div class="desc">
+          目前物品圖示由內建 16×16 像素矩陣繪製。若你在 GitHub 根目錄建立 <span class="mono">assets/items/</span>
+          並放入同名 PNG（例如 <span class="mono">log.png</span>、<span class="mono">wood_axe.png</span>、<span class="mono">wood_pickaxe.png</span>、<span class="mono">wood_hoe.png</span>、<span class="mono">stone.png</span>、<span class="mono">wheat.png</span>），系統會自動優先載入。
+        </div>
+        <div class="row-between">
+          <span class="pill mono" id="packStatus">模式：內建像素矩陣</span>
+          <button class="btn" id="recheckPackBtn" type="button">重新偵測 assets/items</button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- 底部導航列 -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('gather', this)">
-      <span class="nav-icon">🌲</span>
+  <nav class="nav" aria-label="主導航">
+    <button class="nav-btn active" data-tab="gather" type="button">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M14.5 5.5 18.5 9.5M4 20l6.5-6.5M9 9l6 6M13 4l7 7-3 3-7-7 3-3Z"/></svg>
       <span>採集</span>
     </button>
-    <button class="nav-btn" onclick="switchTab('craft', this)">
-      <span class="nav-icon">🛠️</span>
+    <button class="nav-btn" data-tab="craft" type="button">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M14 7 3 18l3 3L17 10"/><path d="m15 5 4 4 2-2-4-4-2 2Z"/></svg>
       <span>合成</span>
     </button>
-    <button class="nav-btn" onclick="switchTab('smelt', this)">
-      <span class="nav-icon">🔥</span>
-      <span>熔煉</span>
+    <button class="nav-btn" data-tab="farm" type="button">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 20V9"/><path d="M12 13c-4 0-7-2.5-7-6 4 0 7 2.5 7 6Z"/><path d="M12 11c4 0 7-2.5 7-6-4 0-7 2.5-7 6Z"/></svg>
+      <span>農田</span>
     </button>
-    <button class="nav-btn" onclick="switchTab('inv', this)">
-      <span class="nav-icon">🎒</span>
-      <span>背包</span>
+    <button class="nav-btn" data-tab="pack" type="button">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+      <span>材質</span>
     </button>
   </nav>
 
-  <!-- 離線結算彈窗 -->
-  <div class="modal-backdrop" id="offline-modal">
-    <div class="modal-box">
-      <div class="modal-title">🌙 離線掛機結算</div>
-      <div class="modal-content" id="offline-content"></div>
-      <button class="modal-btn" onclick="closeOfflineModal()">收下資源！</button>
-    </div>
-  </div>
-
   <script>
-    const SAVE_KEY = 'blockcraft_idle_save_v1';
+    const SAVE_KEY = "blockcraft_idle_winui3_v1";
+    const THEME_KEY = "blockcraft_idle_theme_v1";
 
-    // 物品定義
     const ITEMS = {
-      oak_log:   { name: '橡木原木', icon: '🪵' },
-      birch_log: { name: '樺木原木', icon: '🌳' },
-      plank:     { name: '木板',     icon: '🟫' },
-      stick:     { name: '木棍',     icon: '🥢' },
-      cobble:    { name: '圓石',     icon: '🪨' },
-      coal:      { name: '煤炭',     icon: '⚫' },
-      iron_ore:  { name: '鐵原礦',   icon: '⛓️' },
-      iron_ingot:{ name: '鐵錠',     icon: '⬜' },
-      diamond:   { name: '晶鑽',     icon: '💎' },
-      wheat:     { name: '小麥',     icon: '🌾' },
-      bread:     { name: '麵包',     icon: '🍞' }
+      log: { label: "原木", palette: { ".": null, "B": "#7c5836", "D": "#563b22", "L": "#9b7248" }, art: [
+        "................",
+        ".DDDDDDDDDDDDDD.",
+        ".DLLLLLLLLLLLLD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DLBBBBBBBBBBBD.",
+        ".DDDDDDDDDDDDDD.",
+        "................"
+      ]},
+      stone: { label: "石頭", palette: { ".": null, "G": "#8b8f96", "L": "#aeb3bc", "D": "#62666e" }, art: [
+        "................",
+        ".DDDDDDDDDDDDDD.",
+        ".DLLLLLLLLLLLLD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DLGGGGLLGGGGGD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DLGGDDDDGGGGGD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DLGGLLGGGGGGGD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DLGGGGGGGGGGGD.",
+        ".DDDDDDDDDDDDDD.",
+        "................"
+      ]},
+      wheat: { label: "小麥", palette: { ".": null, "Y": "#dfc14c", "G": "#7b9c3b", "L": "#f4de7a" }, art: [
+        "......LL........",
+        ".....LYYL.......",
+        "......YY..LL....",
+        ".....LYYL.YYL...",
+        "......YY...YY...",
+        "....LLYY..YY....",
+        "...LYYGG.YY.....",
+        "....YYGGYY......",
+        ".....YGGY.......",
+        ".....YGGY.......",
+        ".....YGGY.......",
+        ".....YGGY.......",
+        "....GGYYGG......",
+        "................",
+        "................"
+      ]},
+      wood_axe: { label: "木斧", palette: { ".": null, "W": "#9c7044", "D": "#6d4b2b", "H": "#c29363" }, art: [
+        "..........DDD...",
+        ".........DHHHD..",
+        "........DHWWWD..",
+        ".......DHWWWD...",
+        "......DHWWD.....",
+        ".....DWWD.......",
+        "....DWWWD.......",
+        "...DWWWD........",
+        "..DWWWD.........",
+        ".DWWWD..........",
+        ".DWWD...........",
+        "..D.............",
+        "................",
+        "................",
+        "................"
+      ]},
+      wood_pickaxe: { label: "木鎬", palette: { ".": null, "W": "#9c7044", "D": "#6d4b2b", "H": "#c29363" }, art: [
+        "....DDDDDDD.....",
+        "...DHHHHHHHD....",
+        "..DHWWWDWWWH....",
+        "..DWW..D..WWD...",
+        ".......D........",
+        "......DWD.......",
+        ".....DWWWD......",
+        "....DWWWD.......",
+        "...DWWWD........",
+        "..DWWWD.........",
+        "..DWWD..........",
+        "...D............",
+        "................",
+        "................",
+        "................"
+      ]},
+      wood_hoe: { label: "木鋤", palette: { ".": null, "W": "#9c7044", "D": "#6d4b2b", "H": "#c29363" }, art: [
+        ".....DDDDDD.....",
+        "....DHHHHHH.....",
+        "...DHWWWDWW.....",
+        ".......D........",
+        "......DWD.......",
+        ".....DWWWD......",
+        "....DWWWD.......",
+        "...DWWWD........",
+        "..DWWWD.........",
+        "..DWWD..........",
+        "...D............",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]}
     };
 
-    // 採集與熔煉動作定義
-    const ACTIONS = {
-      cut_oak: {
-        skill: 'wood', name: '橡木原木', icon: '🪵', item: 'oak_log', xp: 10, baseTime: 3.0,
-        reqText: '徒手可伐',
-        isUnlocked: () => true,
-        getTime: () => [3.0, 1.8, 1.2, 0.8][state.tools.axe]
-      },
-      cut_birch: {
-        skill: 'wood', name: '樺木原木', icon: '🌳', item: 'birch_log', xp: 18, baseTime: 3.6,
-        reqText: '需伐木 Lv.3 或木斧',
-        isUnlocked: () => state.skills.wood.lv >= 3 || state.tools.axe >= 1,
-        getTime: () => [3.6, 2.2, 1.5, 1.0][state.tools.axe]
-      },
-      mine_cobble: {
-        skill: 'mine', name: '圓石', icon: '🪨', item: 'cobble', xp: 12, baseTime: 3.2,
-        reqText: '需木鎬或以上',
-        isUnlocked: () => state.tools.pick >= 1,
-        getTime: () => [99, 2.8, 1.9, 1.2][state.tools.pick]
-      },
-      mine_coal: {
-        skill: 'mine', name: '煤炭', icon: '⚫', item: 'coal', xp: 15, baseTime: 3.0,
-        reqText: '需木鎬或以上',
-        isUnlocked: () => state.tools.pick >= 1,
-        getTime: () => [99, 2.6, 1.8, 1.1][state.tools.pick]
-      },
-      mine_iron: {
-        skill: 'mine', name: '鐵原礦', icon: '⛓️', item: 'iron_ore', xp: 24, baseTime: 3.5,
-        reqText: '需石鎬或以上',
-        isUnlocked: () => state.tools.pick >= 2,
-        getTime: () => [99, 99, 2.8, 1.7][state.tools.pick]
-      },
-      mine_diamond: {
-        skill: 'mine', name: '晶鑽', icon: '💎', item: 'diamond', xp: 50, baseTime: 4.0,
-        reqText: '需鐵鎬或以上',
-        isUnlocked: () => state.tools.pick >= 3,
-        getTime: () => [99, 99, 99, 3.0][state.tools.pick],
-        bonusChance: 0.15
-      },
-      farm_wheat: {
-        skill: 'farm', name: '小麥', icon: '🌾', item: 'wheat', xp: 12, baseTime: 2.5,
-        reqText: '需木鋤或以上',
-        isUnlocked: () => state.tools.hoe >= 1,
-        getTime: () => 2.5
-      },
-      smelt_iron: {
-        skill: 'mine', name: '熔煉鐵錠', icon: '⬜', item: 'iron_ingot', xp: 20, baseTime: 2.5,
-        reqText: '需熔爐',
-        cost: { iron_ore: 1, coal: 1 },
-        isUnlocked: () => state.furnace,
-        getTime: () => 2.5
-      }
-    };
-
-    // 合成配方定義
-    const RECIPES = [
-      { id: 'plank_oak', name: '木板 x4', icon: '🟫', desc: '用橡木原木分解', cost: { oak_log: 1 }, out: { plank: 4 } },
-      { id: 'plank_birch', name: '木板 x4', icon: '🟫', desc: '用樺木原木分解', cost: { birch_log: 1 }, out: { plank: 4 } },
-      { id: 'stick', name: '木棍 x4', icon: '🥢', desc: '製作工具的必備柄材', cost: { plank: 2 }, out: { stick: 4 } },
-      { id: 'wood_pick', name: '木鎬', icon: '⛏️', desc: '解鎖採礦：圓石與煤炭', cost: { plank: 3, stick: 2 }, tool: { type: 'pick', lv: 1 } },
-      { id: 'wood_axe', name: '木斧', icon: '🪓', desc: '提升伐木速度（1.8s）', cost: { plank: 3, stick: 2 }, tool: { type: 'axe', lv: 1 } },
-      { id: 'wood_hoe', name: '木鋤', icon: '🧑‍🌾', desc: '解鎖耕種：小麥', cost: { plank: 2, stick: 2 }, tool: { type: 'hoe', lv: 1 } },
-      { id: 'stone_pick', name: '石鎬', icon: '⛏️', desc: '解鎖採礦：鐵原礦', cost: { cobble: 3, stick: 2 }, tool: { type: 'pick', lv: 2 } },
-      { id: 'stone_axe', name: '石斧', icon: '🪓', desc: '大幅提升伐木速度（1.2s）', cost: { cobble: 3, stick: 2 }, tool: { type: 'axe', lv: 2 } },
-      { id: 'furnace', name: '熔爐', icon: '🔥', desc: '解鎖「熔煉」分頁與鐵錠冶煉', cost: { cobble: 8 }, furnace: true },
-      { id: 'iron_pick', name: '鐵鎬', icon: '⛏️', desc: '解鎖採礦：晶鑽', cost: { iron_ingot: 3, stick: 2 }, tool: { type: 'pick', lv: 3 } },
-      { id: 'iron_axe', name: '鐵斧', icon: '🪓', desc: '極速伐木（0.8s）', cost: { iron_ingot: 3, stick: 2 }, tool: { type: 'axe', lv: 3 } },
-      { id: 'bread', name: '麵包 x1', icon: '🍞', desc: '用小麥烘焙的食物', cost: { wheat: 3 }, out: { bread: 1 } }
+    const ACTIONS = [
+      { id: "chop", tab: "gather", title: "伐木", desc: "使用空手或木斧砍伐原木", item: "log", baseMs: 2200, tool: "wood_axe", speedFactor: 0.65, reqTool: null },
+      { id: "mine", tab: "gather", title: "採石", desc: "需要木鎬才可穩定開採石頭", item: "stone", baseMs: 2800, tool: "wood_pickaxe", speedFactor: 0.7, reqTool: "wood_pickaxe" },
+      { id: "farm", tab: "farm", title: "種植小麥", desc: "需要木鋤解鎖農田循環", item: "wheat", baseMs: 3200, tool: "wood_hoe", speedFactor: 0.8, reqTool: "wood_hoe" }
     ];
 
-    const TOOL_NAMES = {
-      axe:  ['徒手', '木斧', '石斧', '鐵斧'],
-      pick: ['無',   '木鎬', '石鎬', '鐵鎬'],
-      hoe:  ['無',   '木鋤']
-    };
+    const RECIPES = [
+      { id: "wood_axe", title: "製作木斧", desc: "提升伐木速度", cost: { log: 5 } },
+      { id: "wood_pickaxe", title: "製作木鎬", desc: "解鎖石頭開採", cost: { log: 8 } },
+      { id: "wood_hoe", title: "製作木鋤", desc: "解鎖農田種植", cost: { log: 6 } }
+    ];
 
-    // 預設遊戲狀態
-    function defaultState() {
-      return {
-        inv: {
-          oak_log: 0, birch_log: 0, plank: 0, stick: 0,
-          cobble: 0, coal: 0, iron_ore: 0, iron_ingot: 0,
-          diamond: 0, wheat: 0, bread: 0
-        },
-        tools: { axe: 0, pick: 0, hoe: 0 },
-        furnace: false,
-        skills: {
-          wood: { lv: 1, xp: 0 },
-          mine: { lv: 1, xp: 0 },
-          farm: { lv: 1, xp: 0 }
-        },
-        activeAction: null,
-        progress: 0,
-        lastSavedAt: Date.now()
-      };
-    }
+    const defaultState = () => ({
+      inv: { log: 0, stone: 0, wheat: 0, wood_axe: 0, wood_pickaxe: 0, wood_hoe: 0 },
+      activeAction: null,
+      progressMs: 0,
+      lastTick: Date.now(),
+      xp: 0
+    });
 
-    let state = defaultState();
-    let lastTick = performance.now();
+    let state = loadState();
+    let customPackActive = false;
 
-    function xpNeeded(lv) {
-      return Math.floor(80 * Math.pow(1.22, lv - 1));
-    }
-
-    function doubleChance(lv) {
-      return Math.min(0.5, 0.01 + (lv - 1) * 0.015);
-    }
-
-    function addXp(skillKey, amount) {
-      const s = state.skills[skillKey];
-      s.xp += amount;
-      let leveled = false;
-      while (s.xp >= xpNeeded(s.lv)) {
-        s.xp -= xpNeeded(s.lv);
-        s.lv += 1;
-        leveled = true;
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...raw, inv: { ...defaultState().inv, ...(raw.inv || {}) } };
+      } catch {
+        return defaultState();
       }
-      return leveled;
     }
 
-    function hasCost(cost) {
-      if (!cost) return true;
-      return Object.entries(cost).every(([k, v]) => (state.inv[k] || 0) >= v);
-    }
-
-    function spendCost(cost) {
-      if (!cost) return;
-      Object.entries(cost).forEach(([k, v]) => {
-        state.inv[k] -= v;
-      });
-    }
-
-    function showToast(text) {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      el.className = 'toast';
-      el.textContent = text;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 1500);
-    }
-
-    // 切換分頁
-    function switchTab(tabId, btn) {
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      document.getElementById('tab-' + tabId).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderAll();
-    }
-
-    // 開始/停止動作
-    function startAction(actionId) {
-      const act = ACTIONS[actionId];
-      if (!act || !act.isUnlocked()) return;
-      if (act.cost && !hasCost(act.cost)) {
-        showToast('⚠️ 材料不足，無法開始！');
-        return;
-      }
-      if (state.activeAction === actionId) return;
-      state.activeAction = actionId;
-      state.progress = 0;
-      saveGame();
-      renderAll();
-    }
-
-    function stopAction() {
-      state.activeAction = null;
-      state.progress = 0;
-      saveGame();
-      renderAll();
-    }
-
-    // 合成
-    function craftItem(recipeId) {
-      const r = RECIPES.find(x => x.id === recipeId);
-      if (!r || !hasCost(r.cost)) return;
-
-      if (r.tool && state.tools[r.tool.type] >= r.tool.lv) return;
-      if (r.furnace && state.furnace) return;
-
-      spendCost(r.cost);
-
-      if (r.out) {
-        Object.entries(r.out).forEach(([k, v]) => {
-          state.inv[k] = (state.inv[k] || 0) + v;
-        });
-        showToast(`✅ 合成 ${r.name}`);
-      } else if (r.tool) {
-        state.tools[r.tool.type] = r.tool.lv;
-        showToast(`🎉 打造成功：${r.name}！`);
-      } else if (r.furnace) {
-        state.furnace = true;
-        showToast(`🔥 熔爐建造完成！`);
-      }
-
-      saveGame();
-      renderAll();
-    }
-
-    // 完成一次掛機動作
-    function completeAction(actionId, silent = false) {
-      const act = ACTIONS[actionId];
-      if (!act) return { gained: 0, leveled: false };
-
-      if (act.cost) {
-        if (!hasCost(act.cost)) {
-          state.activeAction = null;
-          state.progress = 0;
-          if (!silent) showToast('⚠️ 熔煉材料已用完，已自動停止');
-          return { gained: 0, leveled: false };
-        }
-        spendCost(act.cost);
-      }
-
-      let qty = 1;
-      const skillLv = state.skills[act.skill].lv;
-      if (Math.random() < doubleChance(skillLv)) qty += 1;
-      if (act.bonusChance && Math.random() < act.bonusChance) qty += 1;
-
-      state.inv[act.item] = (state.inv[act.item] || 0) + qty;
-      const leveled = addXp(act.skill, act.xp);
-
-      if (!silent) {
-        showToast(`+${qty} ${ITEMS[act.item].name} (+${act.xp} XP)`);
-        if (leveled) {
-          showToast(`🎊 技能升級！Lv.${state.skills[act.skill].lv}`);
-        }
-      }
-
-      return { gained: qty, leveled };
-    }
-
-    // 主迴圈
-    function gameLoop(now) {
-      const dt = Math.min((now - lastTick) / 1000, 1.0);
-      lastTick = now;
-
-      if (state.activeAction) {
-        const act = ACTIONS[state.activeAction];
-        if (act && act.isUnlocked()) {
-          const duration = act.getTime();
-          state.progress += dt;
-          if (state.progress >= duration) {
-            state.progress -= duration;
-            completeAction(state.activeAction, false);
-            saveGame();
-            renderAll();
-          }
-          const pct = Math.min(100, (state.progress / duration) * 100);
-          document.getElementById('active-progress').style.width = pct + '%';
-          document.getElementById('active-time').textContent = `${(duration - state.progress).toFixed(1)}s`;
-        } else {
-          state.activeAction = null;
-        }
-      }
-
-      requestAnimationFrame(gameLoop);
-    }
-
-    // 渲染所有介面
-    function renderAll() {
-      // 頂部工具列
-      document.getElementById('tool-axe').textContent = TOOL_NAMES.axe[state.tools.axe];
-      document.getElementById('tool-pick').textContent = TOOL_NAMES.pick[state.tools.pick];
-      document.getElementById('tool-hoe').textContent = TOOL_NAMES.hoe[state.tools.hoe];
-
-      // 頂部動作列
-      const stopBtn = document.getElementById('btn-stop-action');
-      if (state.activeAction) {
-        const act = ACTIONS[state.activeAction];
-        document.getElementById('active-icon').textContent = act.icon;
-        document.getElementById('active-name').textContent = `進行中：${act.name}`;
-        stopBtn.style.display = 'block';
-      } else {
-        document.getElementById('active-icon').textContent = '💤';
-        document.getElementById('active-name').textContent = '目前閒置中，請選擇採集項目';
-        document.getElementById('active-time').textContent = '--';
-        document.getElementById('active-progress').style.width = '0%';
-        stopBtn.style.display = 'none';
-      }
-
-      // 技能經驗條
-      ['wood', 'mine', 'farm'].forEach(sk => {
-        const s = state.skills[sk];
-        const need = xpNeeded(s.lv);
-        document.getElementById(`lv-${sk}`).textContent = `Lv.${s.lv}`;
-        document.getElementById(`xp-txt-${sk}`).textContent = `${s.xp} / ${need} XP`;
-        document.getElementById(`xp-bar-${sk}`).style.width = `${Math.min(100, (s.xp / need) * 100)}%`;
-        document.getElementById(`double-${sk}`).textContent = `雙倍掉落: ${(doubleChance(s.lv) * 100).toFixed(1)}%`;
-      });
-
-      // 採集卡片渲染
-      const renderSkillGrid = (skillKey, containerId) => {
-        const el = document.getElementById(containerId);
-        el.innerHTML = '';
-        Object.entries(ACTIONS).filter(([, a]) => a.skill === skillKey && !a.cost).forEach(([id, act]) => {
-          const unlocked = act.isUnlocked();
-          const running = state.activeAction === id;
-          const card = document.createElement('div');
-          card.className = `action-card ${running ? 'running' : ''} ${!unlocked ? 'locked' : ''}`;
-          card.onclick = () => startAction(id);
-          card.innerHTML = `
-            <div class="card-owned">${state.inv[act.item] || 0}</div>
-            <div class="card-emoji">${act.icon}</div>
-            <div class="card-title">${act.name}</div>
-            <div class="card-sub">${unlocked ? `${act.getTime().toFixed(1)}s / +${act.xp} XP` : act.reqText}</div>
-          `;
-          el.appendChild(card);
-        });
-      };
-
-      renderSkillGrid('wood', 'grid-wood');
-      renderSkillGrid('mine', 'grid-mine');
-      renderSkillGrid('farm', 'grid-farm');
-
-      // 合成列表
-      const craftEl = document.getElementById('list-craft');
-      craftEl.innerHTML = '';
-      RECIPES.forEach(r => {
-        const alreadyOwned = (r.tool && state.tools[r.tool.type] >= r.tool.lv) || (r.furnace && state.furnace);
-        const canCraft = !alreadyOwned && hasCost(r.cost);
-        const costHtml = Object.entries(r.cost).map(([k, v]) => {
-          const have = state.inv[k] || 0;
-          return `<span class="cost-chip ${have >= v ? 'ok' : 'no'}">${ITEMS[k].icon} ${ITEMS[k].name} ${have}/${v}</span>`;
-        }).join('');
-
-        const card = document.createElement('div');
-        card.className = 'craft-card';
-        card.innerHTML = `
-          <div class="craft-icon">${r.icon}</div>
-          <div class="craft-body">
-            <div class="craft-title">${r.name} ${alreadyOwned ? '<span class="badge-owned">已擁有</span>' : ''}</div>
-            <div class="craft-desc">${r.desc}</div>
-            <div class="cost-list">${costHtml}</div>
-          </div>
-          <button class="btn-craft" ${canCraft ? '' : 'disabled'} onclick="craftItem('${r.id}')">${alreadyOwned ? '完成' : '合成'}</button>
-        `;
-        craftEl.appendChild(card);
-      });
-
-      // 熔煉分頁
-      document.getElementById('furnace-status').textContent = state.furnace ? '熔爐已就緒' : '未建造熔爐';
-      const smeltEl = document.getElementById('list-smelt');
-      smeltEl.innerHTML = '';
-      const ironAct = ACTIONS.smelt_iron;
-      const smeltUnlocked = ironAct.isUnlocked();
-      const smeltRunning = state.activeAction === 'smelt_iron';
-      const smeltCostHtml = Object.entries(ironAct.cost).map(([k, v]) => {
-        const have = state.inv[k] || 0;
-        return `<span class="cost-chip ${have >= v ? 'ok' : 'no'}">${ITEMS[k].icon} ${ITEMS[k].name} ${have}/${v}</span>`;
-      }).join('');
-
-      const smeltCard = document.createElement('div');
-      smeltCard.className = 'craft-card';
-      smeltCard.innerHTML = `
-        <div class="craft-icon">⬜</div>
-        <div class="craft-body">
-          <div class="craft-title">自動熔煉：鐵錠 ${smeltRunning ? '<span class="badge-owned">進行中</span>' : ''}</div>
-          <div class="craft-desc">${smeltUnlocked ? '每 2.5s 產出 1 鐵錠 (+20 XP)' : '請先到「合成」分頁建造熔爐（8 圓石）'}</div>
-          <div class="cost-list">${smeltCostHtml}</div>
-        </div>
-        <button class="btn-craft" ${smeltUnlocked ? '' : 'disabled'} onclick="startAction('smelt_iron')">${smeltRunning ? '熔煉中' : '開始'}</button>
-      `;
-      smeltEl.appendChild(smeltCard);
-
-      // 背包
-      const invEl = document.getElementById('grid-inv');
-      invEl.innerHTML = '';
-      Object.entries(ITEMS).forEach(([k, info]) => {
-        const div = document.createElement('div');
-        div.className = 'inv-item';
-        div.innerHTML = `
-          <div class="inv-emoji">${info.icon}</div>
-          <div class="inv-name">${info.name}</div>
-          <div class="inv-qty">${state.inv[k] || 0}</div>
-        `;
-        invEl.appendChild(div);
-      });
-    }
-
-    // 存檔與讀取
-    function saveGame() {
-      state.lastSavedAt = Date.now();
+    function saveState() {
+      state.lastTick = Date.now();
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     }
 
-    function loadGame() {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        state = Object.assign(defaultState(), parsed);
-        state.inv = Object.assign(defaultState().inv, parsed.inv || {});
-        state.tools = Object.assign(defaultState().tools, parsed.tools || {});
-        state.skills = Object.assign(defaultState().skills, parsed.skills || {});
-
-        // 離線掛機計算
-        const elapsedSec = Math.floor((Date.now() - (state.lastSavedAt || Date.now())) / 1000);
-        if (elapsedSec >= 5 && state.activeAction && ACTIONS[state.activeAction]) {
-          const act = ACTIONS[state.activeAction];
-          const duration = act.getTime();
-          const maxActions = Math.floor(elapsedSec / duration);
-          let completed = 0;
-          let totalGained = 0;
-          let totalXp = 0;
-
-          for (let i = 0; i < Math.min(maxActions, 5000); i++) {
-            const res = completeAction(state.activeAction, true);
-            if (res.gained === 0) break;
-            completed++;
-            totalGained += res.gained;
-            totalXp += act.xp;
-          }
-
-          if (completed > 0) {
-            const modal = document.getElementById('offline-modal');
-            const content = document.getElementById('offline-content');
-            const mins = Math.floor(elapsedSec / 60);
-            const secs = elapsedSec % 60;
-            content.innerHTML = `
-              你離開了 <b>${mins > 0 ? mins + ' 分 ' : ''}${secs} 秒</b>。<br/>
-              期間持續進行「<b>${act.name}</b>」共完成 <b>${completed}</b> 次：<br/><br/>
-              • 獲得 <b>${ITEMS[act.item].icon} ${ITEMS[act.item].name} x${totalGained}</b><br/>
-              • 獲得經驗值 <b>+${totalXp} XP</b>
-            `;
-            modal.classList.add('open');
+    function drawPixelCanvas(itemId, size = 36) {
+      const spec = ITEMS[itemId];
+      const canvas = document.createElement("canvas");
+      canvas.width = 16;
+      canvas.height = 16;
+      canvas.style.width = size + "px";
+      canvas.style.height = size + "px";
+      const ctx = canvas.getContext("2d");
+      spec.art.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const color = spec.palette[row[x]];
+          if (color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, 1, 1);
           }
         }
-      } catch (e) {
-        console.error('讀取存檔失敗', e);
+      });
+      return canvas;
+    }
+
+    function createItemSlot(itemId, size = 36) {
+      const slot = document.createElement("div");
+      slot.className = "item-slot";
+      const fallback = drawPixelCanvas(itemId, size);
+      slot.appendChild(fallback);
+
+      const img = new Image();
+      img.alt = ITEMS[itemId].label;
+      img.onload = () => {
+        customPackActive = true;
+        slot.replaceChildren(img);
+        updatePackStatus();
+      };
+      img.onerror = () => {};
+      img.src = `assets/items/${itemId}.png?t=${Date.now()}`;
+      return slot;
+    }
+
+    function updatePackStatus() {
+      const el = document.getElementById("packStatus");
+      if (el) {
+        el.textContent = customPackActive
+          ? "模式：已偵測自訂 assets/items PNG"
+          : "模式：內建像素矩陣";
       }
     }
 
-    function closeOfflineModal() {
-      document.getElementById('offline-modal').classList.remove('open');
-      saveGame();
+    function getActionDuration(act) {
+      let ms = act.baseMs;
+      if (act.tool && state.inv[act.tool] > 0) {
+        ms = Math.round(ms * act.speedFactor);
+      }
+      return ms;
+    }
+
+    function renderInventory() {
+      const grid = document.getElementById("inventoryGrid");
+      grid.innerHTML = "";
+      Object.entries(ITEMS).forEach(([id, info]) => {
+        const cell = document.createElement("div");
+        cell.className = "inv-cell";
+        cell.appendChild(createItemSlot(id, 26));
+        const text = document.createElement("div");
+        text.innerHTML = `<div class="inv-label">${info.label}</div><div class="inv-count mono">${state.inv[id] || 0}</div>`;
+        cell.appendChild(text);
+        grid.appendChild(cell);
+      });
+    }
+
+    function renderActions() {
+      const gatherList = document.getElementById("gatherList");
+      gatherList.innerHTML = "";
+
+      ACTIONS.filter(a => a.tab === "gather").forEach(act => {
+        const locked = act.reqTool && state.inv[act.reqTool] <= 0;
+        const isActive = state.activeAction === act.id;
+        const dur = getActionDuration(act);
+        const pct = isActive ? Math.min(100, (state.progressMs / dur) * 100) : 0;
+
+        const card = document.createElement("div");
+        card.className = `action-card ${isActive ? "active" : ""}`;
+        const top = document.createElement("div");
+        top.className = "card-top";
+        top.appendChild(createItemSlot(act.item, 36));
+        top.innerHTML += `<div class="meta"><div class="name">${act.title}</div><div class="desc">${locked ? "需先製作木鎬" : act.desc}</div></div>`;
+
+        const bar = document.createElement("div");
+        bar.className = "progress";
+        bar.innerHTML = `<i style="width:${pct.toFixed(1)}%"></i>`;
+
+        const btn = document.createElement("button");
+        btn.className = `btn ${isActive ? "" : "btn-accent"}`;
+        btn.disabled = !!locked;
+        btn.textContent = isActive ? "停止掛機" : "開始掛機";
+        btn.onclick = () => {
+          state.activeAction = isActive ? null : act.id;
+          state.progressMs = 0;
+          saveState();
+          renderAll();
+        };
+
+        card.append(top, bar, btn);
+        gatherList.appendChild(card);
+      });
+
+      const farmAct = ACTIONS.find(a => a.id === "farm");
+      const farmBtn = document.getElementById("farmStartBtn");
+      const farmLabel = document.getElementById("farmTierLabel");
+      const hasHoe = state.inv.wood_hoe > 0;
+      farmLabel.textContent = hasHoe ? "已解鎖木鋤" : "未解鎖木鋤";
+      farmBtn.disabled = !hasHoe;
+      farmBtn.textContent = state.activeAction === "farm" ? "停止耕作" : "開始耕作";
+      farmBtn.onclick = () => {
+        state.activeAction = state.activeAction === "farm" ? null : "farm";
+        state.progressMs = 0;
+        saveState();
+        renderAll();
+      };
+    }
+
+    function renderCrafts() {
+      const list = document.getElementById("craftList");
+      list.innerHTML = "";
+      RECIPES.forEach(r => {
+        const owned = state.inv[r.id] > 0;
+        const canAfford = Object.entries(r.cost).every(([k, v]) => (state.inv[k] || 0) >= v);
+        const costText = Object.entries(r.cost).map(([k, v]) => `${ITEMS[k].label} ×${v}`).join("、");
+
+        const card = document.createElement("div");
+        card.className = "action-card";
+        const top = document.createElement("div");
+        top.className = "card-top";
+        top.appendChild(createItemSlot(r.id, 36));
+        top.innerHTML += `<div class="meta"><div class="name">${r.title}</div><div class="desc">${r.desc} · 消耗 ${costText}</div></div>`;
+
+        const btn = document.createElement("button");
+        btn.className = "btn btn-accent";
+        btn.disabled = owned || !canAfford;
+        btn.textContent = owned ? "已持有" : "合成";
+        btn.onclick = () => {
+          Object.entries(r.cost).forEach(([k, v]) => state.inv[k] -= v);
+          state.inv[r.id] = (state.inv[r.id] || 0) + 1;
+          saveState();
+          renderAll();
+        };
+
+        card.append(top, btn);
+        list.appendChild(card);
+      });
+    }
+
+    function renderStatus() {
+      const lv = Math.floor(state.xp / 25) + 1;
+      document.getElementById("gatherSkillInfo").textContent = `Lv.${lv} (${state.xp % 25}/25 XP)`;
+      const act = ACTIONS.find(a => a.id === state.activeAction);
+      document.getElementById("activeStatus").textContent = act ? `目前動作：${act.title}中` : "目前動作：待機";
+    }
+
+    function renderAll() {
+      renderInventory();
+      renderActions();
+      renderCrafts();
+      renderStatus();
+      updatePackStatus();
+    }
+
+    function stepSimulation(deltaMs) {
+      if (!state.activeAction || deltaMs <= 0) return;
+      const act = ACTIONS.find(a => a.id === state.activeAction);
+      if (!act) return;
+      if (act.reqTool && state.inv[act.reqTool] <= 0) {
+        state.activeAction = null;
+        return;
+      }
+      const dur = getActionDuration(act);
+      state.progressMs += deltaMs;
+      while (state.progressMs >= dur) {
+        state.progressMs -= dur;
+        state.inv[act.item] = (state.inv[act.item] || 0) + 1;
+        state.xp += 5;
+      }
+    }
+
+    // Theme Toggle
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
+      const icon = document.getElementById("themeIcon");
+      icon.innerHTML = theme === "dark"
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>';
+    }
+
+    document.getElementById("themeToggle").onclick = () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      state = defaultState();
+      saveState();
       renderAll();
-    }
+    };
 
-    function exportSave() {
-      saveGame();
-      const str = JSON.stringify(state);
-      const ta = document.createElement('textarea');
-      ta.value = str;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('📋 存檔碼已複製到剪貼簿！');
-    }
-
-    function importSave() {
-      const code = prompt('請貼上你的存檔碼（JSON）：');
-      if (!code) return;
-      try {
-        const parsed = JSON.parse(code);
-        localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
-        location.reload();
-      } catch {
-        showToast('❌ 存檔碼格式錯誤！');
-      }
-    }
-
-    function resetGame() {
-      if (confirm('確定要清除所有進度並重新開始嗎？')) {
-        localStorage.removeItem(SAVE_KEY);
-        location.reload();
-      }
-    }
-
-    // 啟動遊戲
-    window.addEventListener('load', () => {
-      loadGame();
+    document.getElementById("recheckPackBtn").onclick = () => {
+      customPackActive = false;
       renderAll();
-      lastTick = performance.now();
-      requestAnimationFrame(gameLoop);
-      setInterval(saveGame, 1000);
+    };
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+        ["gather", "craft", "farm", "pack"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        });
+      };
     });
+
+    // Offline catch-up on load
+    const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+    applyTheme(savedTheme);
+    const offlineDelta = Math.min(Date.now() - (state.lastTick || Date.now()), 1000 * 60 * 60 * 12);
+    stepSimulation(offlineDelta);
+    saveState();
+    renderAll();
+
+    let lastFrame = performance.now();
+    let saveAccumulator = 0;
+    setInterval(() => {
+      const now = performance.now();
+      const dt = now - lastFrame;
+      lastFrame = now;
+      stepSimulation(dt);
+      renderInventory();
+      renderActions();
+      renderStatus();
+      saveAccumulator += dt;
+      if (saveAccumulator >= 3000) {
+        saveAccumulator = 0;
+        saveState();
+      }
+    }, 100);
   </script>
 </body>
 </html>
